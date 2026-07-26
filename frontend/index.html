@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AgentTrace | Flight Recorder for LLM Agents</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛰️</text></svg>"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+    :root {
+        --bg: #f6faf7;
+        --card: #ffffff;
+        --border: #e3eae4;
+        --ink: #18211b;
+        --ink-2: #44514a;
+        --ink-3: #6c7a71;
+        --accent: #059669;
+        --accent-soft: #d1fae5;
+        --amber: #b45309;
+        --amber-soft: #fef3c7;
+        --red: #dc2626;
+        --blue: #1d4ed8;
+        --purple: #7e22ce;
+        --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; }
+    body { background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.5; }
+    h1, h2, h3 { font-family: "Space Grotesk", sans-serif; }
+    .mono { font-family: "JetBrains Mono", monospace; }
+
+    header {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 16px 24px; background: rgba(255,255,255,.85); backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10;
+    }
+    header .logo { font-family: "Space Grotesk"; font-weight: 700; font-size: 20px; color: var(--accent); }
+    header .links { display: flex; gap: 16px; align-items: center; }
+    header a { color: var(--ink-2); text-decoration: none; font-size: 13px; font-family: "JetBrains Mono"; }
+    header a:hover { color: var(--accent); }
+    .badge { font-family: "JetBrains Mono"; font-size: 11px; padding: 3px 10px; border-radius: 999px; border: 1px solid; letter-spacing: .04em; }
+    .badge.demo { color: var(--amber); background: var(--amber-soft); border-color: #fcd34d; }
+
+    main { max-width: 1200px; margin: 0 auto; padding: 28px 24px 64px; display: flex; flex-direction: column; gap: 20px; }
+
+    .hero { text-align: center; padding: 12px 16px 0; }
+    .hero h1 { font-size: clamp(26px, 4.5vw, 40px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 10px; }
+    .hero h1 em { font-style: normal; color: var(--accent); }
+    .hero p { max-width: 640px; margin: 0 auto; color: var(--ink-2); font-size: 15.5px; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+    .runbox { display: flex; gap: 10px; flex-wrap: wrap; }
+    .runbox input {
+        flex: 1; min-width: 240px; border: 1px solid var(--border); border-radius: 8px;
+        padding: 11px 14px; font: inherit; background: #fbfdfb; color: var(--ink);
+    }
+    .runbox input:focus { outline: none; border-color: var(--accent); }
+    button.primary {
+        background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 10px 22px;
+        font: 600 14px "Space Grotesk"; cursor: pointer;
+    }
+    button.primary:hover { filter: brightness(1.08); }
+    button.primary:disabled { opacity: .6; cursor: wait; }
+    button.ghost {
+        font: 12px "JetBrains Mono"; padding: 5px 12px; border-radius: 999px;
+        border: 1px solid var(--border); background: #fff; color: var(--ink-3); cursor: pointer;
+    }
+    button.ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .examples { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .examples button {
+        font: 12px "JetBrains Mono"; padding: 4px 10px; border-radius: 999px;
+        border: 1px solid var(--border); background: #fff; color: var(--ink-2); cursor: pointer;
+    }
+    .examples button:hover { border-color: var(--accent); color: var(--accent); }
+
+    .layout { display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+    /* Trace list */
+    .trace-item {
+        border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; cursor: pointer;
+        margin-bottom: 10px; background: #fff; transition: border-color .15s;
+    }
+    .trace-item:hover { border-color: var(--accent); }
+    .trace-item.active { border-color: var(--accent); background: #f2fbf7; }
+    .trace-item .t-name { font-family: "Space Grotesk"; font-size: 14px; font-weight: 600; margin-bottom: 4px; word-break: break-word; }
+    .trace-item .t-meta { display: flex; gap: 10px; flex-wrap: wrap; font: 11px "JetBrains Mono"; color: var(--ink-3); }
+    .status-chip { font-family: "JetBrains Mono"; font-size: 10px; padding: 1px 8px; border-radius: 999px; text-transform: uppercase; }
+    .status-completed { background: var(--accent-soft); color: #047857; }
+    .status-failed { background: #fee2e2; color: var(--red); }
+    .status-running { background: var(--amber-soft); color: var(--amber); }
+
+    /* Timeline */
+    .totals { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 16px; }
+    .chip { font-family: "JetBrains Mono"; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: #fbfdfb; }
+    .chip b { color: var(--accent); font-weight: 600; }
+
+    .stepline { border-left: 2px solid var(--border); margin-left: 14px; padding-left: 0; }
+    .step-row { position: relative; padding: 0 0 14px 24px; }
+    .step-dot {
+        position: absolute; left: -8px; top: 8px; width: 14px; height: 14px; border-radius: 999px;
+        border: 3px solid #fff; box-shadow: 0 0 0 1px var(--border);
+    }
+    .step-card { border: 1px solid var(--border); border-radius: 10px; background: #fff; overflow: hidden; }
+    .step-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; flex-wrap: wrap; }
+    .step-head:hover { background: #fbfdfb; }
+    .type-chip { font-family: "JetBrains Mono"; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; }
+    .type-llm_call { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .type-tool_call { background: #eff6ff; color: var(--blue); border: 1px solid #bfdbfe; }
+    .type-decision { background: #faf5ff; color: var(--purple); border: 1px solid #e9d5ff; }
+    .type-thinking { background: #fefce8; color: #a16207; border: 1px solid #fde68a; }
+    .type-final { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    .step-name { font-family: "Space Grotesk"; font-size: 14px; font-weight: 600; }
+    .step-model { font: 11px "JetBrains Mono"; color: var(--ink-3); }
+    .step-stats { margin-left: auto; display: flex; gap: 10px; font: 11.5px "JetBrains Mono"; color: var(--ink-2); align-items: center; }
+    .err { color: var(--red); font-weight: 600; }
+    .lat-bar-wrap { width: 110px; height: 6px; background: #eef3ef; border-radius: 4px; overflow: hidden; }
+    .lat-bar { height: 100%; background: var(--accent); border-radius: 4px; min-width: 2px; }
+    .step-body { display: none; border-top: 1px dashed var(--border); padding: 12px 14px; }
+    .step-card.open .step-body { display: block; }
+    .io-label { font: 10.5px "JetBrains Mono"; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); margin: 8px 0 4px; }
+    .io-pre {
+        background: #fbfdfb; border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+        font: 12px "JetBrains Mono"; white-space: pre-wrap; word-break: break-word; color: var(--ink-2);
+        max-height: 260px; overflow-y: auto;
+    }
+    .empty { color: var(--ink-3); font-size: 13.5px; padding: 26px 0; text-align: center; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .card-head h2 { font-size: 16px; }
+
+    footer { text-align: center; color: var(--ink-3); font-size: 12px; padding: 24px; border-top: 1px solid var(--border); }
+    footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<header>
+    <span class="logo">🛰️ AgentTrace</span>
+    <div class="links">
+        <span class="badge demo" id="mode-badge" style="display:none;">DEMO MODE</span>
+        <a href="https://github.com/eklavya2201/agenttrace">GitHub</a>
+        <a href="/docs">API</a>
+    </div>
+</header>
+
+<main>
+    <section class="hero">
+        <h1>A <em>flight recorder</em> for LLM agents.</h1>
+        <p>Wrap any agent loop with AgentTrace and every LLM call, tool call and decision is recorded — tokens, cost, latency, inputs and outputs — then replayed as a timeline you can actually debug.</p>
+    </section>
+
+    <div class="card">
+        <div class="runbox">
+            <input id="question" placeholder="Ask the demo research agent anything — it will plan, search, and synthesize while being traced..."/>
+            <button class="primary" id="run-btn">Run traced agent</button>
+        </div>
+        <div class="examples">
+            <button data-q="How does RAG work and when does it fail?">RAG failure modes</button>
+            <button data-q="SQL vs NoSQL for a startup">SQL vs NoSQL</button>
+            <button data-q="How to handle class imbalance in fraud detection?">class imbalance</button>
+        </div>
+    </div>
+
+    <div class="layout">
+        <div class="card">
+            <div class="card-head">
+                <h2>Traces</h2>
+                <button class="ghost" id="reset-btn">Clear data</button>
+            </div>
+            <div id="trace-list"><div class="empty">No traces yet — run the agent above.</div></div>
+        </div>
+
+        <div class="card">
+            <div class="card-head">
+                <h2 id="detail-title">Timeline</h2>
+                <span class="status-chip" id="detail-status" style="display:none;"></span>
+            </div>
+            <div class="totals" id="detail-totals"></div>
+            <div id="timeline"><div class="empty">Select a trace to replay it.</div></div>
+        </div>
+    </div>
+</main>
+
+<footer>AgentTrace — see what your agent actually did. · <a href="https://github.com/eklavya2201/agenttrace">Source on GitHub</a></footer>
+
+<script>
+    const $ = id => document.getElementById(id);
+    const usd = v => '$' + (v < 0.01 ? v.toFixed(6) : v.toFixed(4));
+    let selected = null;
+
+    fetch('/api/health').then(r => r.json()).then(h => {
+        if (h.mock) $('mode-badge').style.display = '';
+    }).catch(() => {});
+
+    function esc(s) {
+        const d = document.createElement('div');
+        d.textContent = s ?? '';
+        return d.innerHTML;
+    }
+    function el(html) {
+        const t = document.createElement('template');
+        t.innerHTML = html.trim();
+        return t.content.firstElementChild;
+    }
+
+    async function loadList() {
+        const traces = await fetch('/api/traces').then(r => r.json());
+        const list = $('trace-list');
+        list.innerHTML = '';
+        if (!traces.length) {
+            list.innerHTML = '<div class="empty">No traces yet — run the agent above.</div>';
+            return;
+        }
+        traces.forEach(t => {
+            const item = el(`
+              <div class="trace-item ${t.id === selected ? 'active' : ''}">
+                <div class="t-name">${esc(t.name)}</div>
+                <div class="t-meta">
+                  <span class="status-chip status-${t.status}">${t.status}</span>
+                  <span>${t.steps} steps</span>
+                  <span>${t.tokens} tok</span>
+                  <span>${usd(t.cost)}</span>
+                  <span>${(t.latency_ms / 1000).toFixed(1)}s</span>
+                  ${t.errors ? `<span class="err">${t.errors} error</span>` : ''}
+                </div>
+              </div>`);
+            item.addEventListener('click', () => { selected = t.id; loadList(); loadDetail(t.id); });
+            list.appendChild(item);
+        });
+    }
+
+    async function loadDetail(id) {
+        const t = await fetch('/api/traces/' + id).then(r => r.json());
+        $('detail-title').textContent = t.name;
+        const st = $('detail-status');
+        st.textContent = t.status;
+        st.className = 'status-chip status-' + t.status;
+        st.style.display = '';
+        $('detail-totals').innerHTML = `
+            <span class="chip"><b>${t.steps}</b> steps</span>
+            <span class="chip"><b>${t.tokens}</b> tokens</span>
+            <span class="chip"><b>${usd(t.cost)}</b> total cost</span>
+            <span class="chip"><b>${(t.latency_ms / 1000).toFixed(2)}s</b> agent time</span>`;
+
+        const maxLat = Math.max(...t.trace_steps.map(s => s.latency_ms), 1);
+        const tl = $('timeline');
+        tl.innerHTML = '';
+        const line = el('<div class="stepline"></div>');
+        t.trace_steps.forEach(s => {
+            const dotColor = s.status === 'error' ? 'var(--red)'
+                : { llm_call: 'var(--accent)', tool_call: 'var(--blue)', decision: 'var(--purple)', thinking: '#a16207', final: '#334155' }[s.type] || 'var(--ink-3)';
+            const row = el(`
+              <div class="step-row">
+                <span class="step-dot" style="background:${dotColor}"></span>
+                <div class="step-card">
+                  <div class="step-head">
+                    <span class="type-chip type-${s.type}">${s.type}</span>
+                    <span class="step-name">${esc(s.name)}</span>
+                    ${s.model ? `<span class="step-model">${s.model}</span>` : ''}
+                    <div class="step-stats">
+                      ${s.status === 'error' ? '<span class="err">ERROR</span>' : ''}
+                      ${s.tokens_in + s.tokens_out ? `<span>${s.tokens_in + s.tokens_out} tok</span>` : ''}
+                      ${s.cost ? `<span>${usd(s.cost)}</span>` : ''}
+                      <span>${s.latency_ms} ms</span>
+                      <div class="lat-bar-wrap"><div class="lat-bar" style="width:${Math.max(s.latency_ms / maxLat * 100, 2)}%"></div></div>
+                    </div>
+                  </div>
+                  <div class="step-body">
+                    ${s.input ? `<div class="io-label">Input</div><div class="io-pre">${esc(s.input)}</div>` : ''}
+                    ${s.output ? `<div class="io-label">Output</div><div class="io-pre">${esc(s.output)}</div>` : ''}
+                    ${!s.input && !s.output ? '<div class="empty">No recorded payload.</div>' : ''}
+                  </div>
+                </div>
+              </div>`);
+            row.querySelector('.step-head').addEventListener('click', () =>
+                row.querySelector('.step-card').classList.toggle('open'));
+            line.appendChild(row);
+        });
+        tl.appendChild(line);
+    }
+
+    document.querySelectorAll('.examples button').forEach(b =>
+        b.addEventListener('click', () => { $('question').value = b.dataset.q; })
+    );
+
+    const btn = $('run-btn');
+    btn.addEventListener('click', async () => {
+        const q = $('question').value.trim();
+        if (!q) return;
+        btn.disabled = true;
+        btn.textContent = 'Agent running…';
+        try {
+            const r = await fetch('/api/run', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question: q }),
+            }).then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); });
+            selected = r.trace_id;
+            await loadList();
+            await loadDetail(r.trace_id);
+        } catch (err) {
+            $('timeline').innerHTML = `<div class="empty">Run failed: ${esc(err.message)} — is the backend running?</div>`;
+        }
+        btn.disabled = false;
+        btn.textContent = 'Run traced agent';
+    });
+    $('question').addEventListener('keydown', e => { if (e.key === 'Enter') btn.click(); });
+
+    $('reset-btn').addEventListener('click', async () => {
+        await fetch('/api/reset', { method: 'POST' });
+        selected = null;
+        $('detail-title').textContent = 'Timeline';
+        $('detail-status').style.display = 'none';
+        $('detail-totals').innerHTML = '';
+        $('timeline').innerHTML = '<div class="empty">Select a trace to replay it.</div>';
+        loadList();
+    });
+
+    loadList();
+</script>
+</body>
+</html>
