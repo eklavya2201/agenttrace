@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: agenttrace
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      # ANTHROPIC_API_KEY is intentionally NOT set here.
+      # Without it the demo agent runs scripted (mock) episodes — the tracing
+      # pipeline is identical and API cost is zero. Add it in the Render
+      # dashboard only when showcasing real LLM calls.
