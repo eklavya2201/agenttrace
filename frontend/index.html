@@ -5,40 +5,40 @@
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>AgentTrace | Flight Recorder for LLM Agents</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛰️</text></svg>"/>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
     :root {
-        --bg: #f6faf7;
-        --card: #ffffff;
-        --border: #e3eae4;
-        --ink: #18211b;
-        --ink-2: #44514a;
-        --ink-3: #6c7a71;
-        --accent: #059669;
-        --accent-soft: #d1fae5;
-        --amber: #b45309;
-        --amber-soft: #fef3c7;
-        --red: #dc2626;
-        --blue: #1d4ed8;
-        --purple: #7e22ce;
+        --bg: #0b1021;
+        --card: #121a33;
+        --border: #26304f;
+        --ink: #e8edf8;
+        --ink-2: #a3aecb;
+        --ink-3: #6b779a;
+        --accent: #f97316;
+        --accent-soft: rgba(249,115,22,.16);
+        --amber: #fbbf24;
+        --amber-soft: rgba(251,191,36,.12);
+        --red: #f87171;
+        --blue: #60a5fa;
+        --purple: #c084fc;
         --radius: 12px;
     }
     * { box-sizing: border-box; margin: 0; }
     body { background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.5; }
-    h1, h2, h3 { font-family: "Space Grotesk", sans-serif; }
-    .mono { font-family: "JetBrains Mono", monospace; }
+    h1, h2, h3 { font-family: "Chakra Petch", sans-serif; }
+    .mono { font-family: "Fira Code", monospace; }
 
     header {
         display: flex; justify-content: space-between; align-items: center;
-        padding: 16px 24px; background: rgba(255,255,255,.85); backdrop-filter: blur(8px);
+        padding: 16px 24px; background: rgba(11,16,33,.85); backdrop-filter: blur(8px);
         border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10;
     }
-    header .logo { font-family: "Space Grotesk"; font-weight: 700; font-size: 20px; color: var(--accent); }
+    header .logo { font-family: "Chakra Petch"; font-weight: 700; font-size: 20px; color: var(--accent); }
     header .links { display: flex; gap: 16px; align-items: center; }
-    header a { color: var(--ink-2); text-decoration: none; font-size: 13px; font-family: "JetBrains Mono"; }
+    header a { color: var(--ink-2); text-decoration: none; font-size: 13px; font-family: "Fira Code"; }
     header a:hover { color: var(--accent); }
-    .badge { font-family: "JetBrains Mono"; font-size: 11px; padding: 3px 10px; border-radius: 999px; border: 1px solid; letter-spacing: .04em; }
-    .badge.demo { color: var(--amber); background: var(--amber-soft); border-color: #fcd34d; }
+    .badge { font-family: "Fira Code"; font-size: 11px; padding: 3px 10px; border-radius: 999px; border: 1px solid; letter-spacing: .04em; }
+    .badge.demo { color: var(--amber); background: var(--amber-soft); border-color: rgba(251,191,36,.4); }
 
     main { max-width: 1200px; margin: 0 auto; padding: 28px 24px 64px; display: flex; flex-direction: column; gap: 20px; }
 
@@ -51,24 +51,24 @@
     .runbox { display: flex; gap: 10px; flex-wrap: wrap; }
     .runbox input {
         flex: 1; min-width: 240px; border: 1px solid var(--border); border-radius: 8px;
-        padding: 11px 14px; font: inherit; background: #fbfdfb; color: var(--ink);
+        padding: 11px 14px; font: inherit; background: #0e1530; color: var(--ink);
     }
     .runbox input:focus { outline: none; border-color: var(--accent); }
     button.primary {
         background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 10px 22px;
-        font: 600 14px "Space Grotesk"; cursor: pointer;
+        font: 600 14px "Chakra Petch"; cursor: pointer;
     }
     button.primary:hover { filter: brightness(1.08); }
     button.primary:disabled { opacity: .6; cursor: wait; }
     button.ghost {
-        font: 12px "JetBrains Mono"; padding: 5px 12px; border-radius: 999px;
-        border: 1px solid var(--border); background: #fff; color: var(--ink-3); cursor: pointer;
+        font: 12px "Fira Code"; padding: 5px 12px; border-radius: 999px;
+        border: 1px solid var(--border); background: #121a33; color: var(--ink-3); cursor: pointer;
     }
     button.ghost:hover { border-color: var(--accent); color: var(--accent); }
     .examples { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
     .examples button {
-        font: 12px "JetBrains Mono"; padding: 4px 10px; border-radius: 999px;
-        border: 1px solid var(--border); background: #fff; color: var(--ink-2); cursor: pointer;
+        font: 12px "Fira Code"; padding: 4px 10px; border-radius: 999px;
+        border: 1px solid var(--border); background: #121a33; color: var(--ink-2); cursor: pointer;
     }
     .examples button:hover { border-color: var(--accent); color: var(--accent); }
 
@@ -78,49 +78,49 @@
     /* Trace list */
     .trace-item {
         border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; cursor: pointer;
-        margin-bottom: 10px; background: #fff; transition: border-color .15s;
+        margin-bottom: 10px; background: #121a33; transition: border-color .15s;
     }
     .trace-item:hover { border-color: var(--accent); }
-    .trace-item.active { border-color: var(--accent); background: #f2fbf7; }
-    .trace-item .t-name { font-family: "Space Grotesk"; font-size: 14px; font-weight: 600; margin-bottom: 4px; word-break: break-word; }
-    .trace-item .t-meta { display: flex; gap: 10px; flex-wrap: wrap; font: 11px "JetBrains Mono"; color: var(--ink-3); }
-    .status-chip { font-family: "JetBrains Mono"; font-size: 10px; padding: 1px 8px; border-radius: 999px; text-transform: uppercase; }
-    .status-completed { background: var(--accent-soft); color: #047857; }
-    .status-failed { background: #fee2e2; color: var(--red); }
+    .trace-item.active { border-color: var(--accent); background: rgba(249,115,22,.08); }
+    .trace-item .t-name { font-family: "Chakra Petch"; font-size: 14px; font-weight: 600; margin-bottom: 4px; word-break: break-word; }
+    .trace-item .t-meta { display: flex; gap: 10px; flex-wrap: wrap; font: 11px "Fira Code"; color: var(--ink-3); }
+    .status-chip { font-family: "Fira Code"; font-size: 10px; padding: 1px 8px; border-radius: 999px; text-transform: uppercase; }
+    .status-completed { background: rgba(52,211,153,.15); color: #34d399; }
+    .status-failed { background: rgba(248,113,113,.15); color: var(--red); }
     .status-running { background: var(--amber-soft); color: var(--amber); }
 
     /* Timeline */
     .totals { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 16px; }
-    .chip { font-family: "JetBrains Mono"; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: #fbfdfb; }
+    .chip { font-family: "Fira Code"; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: #0e1530; }
     .chip b { color: var(--accent); font-weight: 600; }
 
     .stepline { border-left: 2px solid var(--border); margin-left: 14px; padding-left: 0; }
     .step-row { position: relative; padding: 0 0 14px 24px; }
     .step-dot {
         position: absolute; left: -8px; top: 8px; width: 14px; height: 14px; border-radius: 999px;
-        border: 3px solid #fff; box-shadow: 0 0 0 1px var(--border);
+        border: 3px solid #0b1021; box-shadow: 0 0 0 1px var(--border);
     }
-    .step-card { border: 1px solid var(--border); border-radius: 10px; background: #fff; overflow: hidden; }
+    .step-card { border: 1px solid var(--border); border-radius: 10px; background: #121a33; overflow: hidden; }
     .step-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; flex-wrap: wrap; }
-    .step-head:hover { background: #fbfdfb; }
-    .type-chip { font-family: "JetBrains Mono"; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; }
-    .type-llm_call { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
-    .type-tool_call { background: #eff6ff; color: var(--blue); border: 1px solid #bfdbfe; }
-    .type-decision { background: #faf5ff; color: var(--purple); border: 1px solid #e9d5ff; }
-    .type-thinking { background: #fefce8; color: #a16207; border: 1px solid #fde68a; }
-    .type-final { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
-    .step-name { font-family: "Space Grotesk"; font-size: 14px; font-weight: 600; }
-    .step-model { font: 11px "JetBrains Mono"; color: var(--ink-3); }
-    .step-stats { margin-left: auto; display: flex; gap: 10px; font: 11.5px "JetBrains Mono"; color: var(--ink-2); align-items: center; }
+    .step-head:hover { background: #0e1530; }
+    .type-chip { font-family: "Fira Code"; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; }
+    .type-llm_call { background: rgba(52,211,153,.12); color: #34d399; border: 1px solid rgba(52,211,153,.35); }
+    .type-tool_call { background: rgba(96,165,250,.12); color: var(--blue); border: 1px solid rgba(96,165,250,.35); }
+    .type-decision { background: rgba(192,132,252,.12); color: var(--purple); border: 1px solid rgba(192,132,252,.35); }
+    .type-thinking { background: rgba(251,191,36,.12); color: #fbbf24; border: 1px solid rgba(251,191,36,.35); }
+    .type-final { background: rgba(148,163,184,.12); color: #94a3b8; border: 1px solid rgba(148,163,184,.35); }
+    .step-name { font-family: "Chakra Petch"; font-size: 14px; font-weight: 600; }
+    .step-model { font: 11px "Fira Code"; color: var(--ink-3); }
+    .step-stats { margin-left: auto; display: flex; gap: 10px; font: 11.5px "Fira Code"; color: var(--ink-2); align-items: center; }
     .err { color: var(--red); font-weight: 600; }
-    .lat-bar-wrap { width: 110px; height: 6px; background: #eef3ef; border-radius: 4px; overflow: hidden; }
+    .lat-bar-wrap { width: 110px; height: 6px; background: #1b2440; border-radius: 4px; overflow: hidden; }
     .lat-bar { height: 100%; background: var(--accent); border-radius: 4px; min-width: 2px; }
     .step-body { display: none; border-top: 1px dashed var(--border); padding: 12px 14px; }
     .step-card.open .step-body { display: block; }
-    .io-label { font: 10.5px "JetBrains Mono"; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); margin: 8px 0 4px; }
+    .io-label { font: 10.5px "Fira Code"; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); margin: 8px 0 4px; }
     .io-pre {
-        background: #fbfdfb; border: 1px solid var(--border); border-radius: 8px; padding: 10px;
-        font: 12px "JetBrains Mono"; white-space: pre-wrap; word-break: break-word; color: var(--ink-2);
+        background: #0e1530; border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+        font: 12px "Fira Code"; white-space: pre-wrap; word-break: break-word; color: var(--ink-2);
         max-height: 260px; overflow-y: auto;
     }
     .empty { color: var(--ink-3); font-size: 13.5px; padding: 26px 0; text-align: center; }
@@ -129,6 +129,19 @@
 
     footer { text-align: center; color: var(--ink-3); font-size: 12px; padding: 24px; border-top: 1px solid var(--border); }
     footer a { color: var(--accent); text-decoration: none; }
+
+    /* --- dynamics --- */
+    @keyframes riseIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    main > * { animation: riseIn .45s ease both; }
+    main > *:nth-child(2) { animation-delay: .07s; }
+    main > *:nth-child(3) { animation-delay: .14s; }
+    main > *:nth-child(4) { animation-delay: .21s; }
+    main > *:nth-child(5) { animation-delay: .28s; }
+
+    .card { transition: transform .18s ease, box-shadow .18s ease; }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0,0,0,.4); }
+    button.primary { color: #0b1021; font-weight: 700; box-shadow: 0 0 18px rgba(249,115,22,.35); }
+    .badge.demo { color: var(--amber); }
 </style>
 </head>
 <body>
@@ -246,7 +259,7 @@
         const line = el('<div class="stepline"></div>');
         t.trace_steps.forEach(s => {
             const dotColor = s.status === 'error' ? 'var(--red)'
-                : { llm_call: 'var(--accent)', tool_call: 'var(--blue)', decision: 'var(--purple)', thinking: '#a16207', final: '#334155' }[s.type] || 'var(--ink-3)';
+                : { llm_call: '#34d399', tool_call: 'var(--blue)', decision: 'var(--purple)', thinking: '#fbbf24', final: '#94a3b8' }[s.type] || 'var(--ink-3)';
             const row = el(`
               <div class="step-row">
                 <span class="step-dot" style="background:${dotColor}"></span>
