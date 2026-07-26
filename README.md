@@ -88,10 +88,53 @@ cd backend && python -m pytest tests -q
 
 `render.yaml` blueprint included: render.com → **New → Blueprint** → connect this repo → deploy. Runs in demo mode (zero API cost) until you add `ANTHROPIC_API_KEY`.
 
-## Roadmap
+## Roadmap: demo → agent-debugging platform
 
-- [ ] Pip-installable client (`pip install agenttrace`) that POSTs spans to a remote collector
-- [ ] Nested spans (sub-agent trees, not just flat timelines)
-- [ ] Trace diffing: compare two runs of the same task side by side
-- [ ] Alerts: flag runs that exceed token/cost/latency budgets
-- [ ] OpenTelemetry export
+AgentTrace is evolving from a single-app demo into a hosted observability platform any agent can send traces to. Phases ship in order; each is usable on its own.
+
+### Phase 1 — Core tracer & viewer ✅ (shipped)
+
+- [x] `AgentTracer` context-manager API (5 step types, error capture, payload truncation)
+- [x] SQLite persistence with per-trace aggregates (steps, tokens, cost, latency, errors)
+- [x] Traced demo research agent (mock + real Claude modes)
+- [x] Interactive timeline viewer (latency bars, expandable payloads, error highlighting)
+- [x] 11-test suite + GitHub Actions CI, Render deploy blueprint
+
+### Phase 2 — Trace *any* app, not just the demo (next up)
+
+The jump from "demo" to "tool people can adopt": tracing becomes a client library that ships spans to this server over HTTP.
+
+- [ ] **Ingest API**: `POST /api/ingest` accepting batched spans, authenticated with `at_...` ingest keys
+  - *Done when: a curl with a valid key creates a trace; an invalid key is rejected*
+- [ ] **Pip-installable SDK** (`pip install agenttrace`): same `AgentTracer` API, but spans buffer locally and POST asynchronously — **fail-open** (a down collector never breaks the user's agent)
+  - *Done when: a 10-line external script produces a full trace in the viewer*
+- [ ] **Anthropic SDK auto-instrumentation**: wrap a client once (`traced_client(anthropic.Anthropic())`) and every `messages.create` call is logged with model, tokens and cost automatically
+  - *Done when: an unmodified agent loop gets traced by changing one line*
+- [ ] `@traced("tool_call")` decorator for tool functions
+
+### Phase 3 — Accounts & projects (multi-user)
+
+- [ ] Email + password auth (bcrypt + JWT) with login/signup pages in the existing design system
+- [ ] **Projects**: traces group under projects; each project mints its own ingest keys
+- [ ] SQLAlchemy + Alembic; SQLite locally / Postgres (Neon free tier) in production
+- [ ] Retention policy: auto-prune traces older than N days per project
+  - *Done when: two users see only their own projects; a revoked key stops ingesting*
+
+### Phase 4 — Debugging superpowers (the problem-solving layer)
+
+The features that turn a trace store into a debugging product:
+
+- [ ] **Nested spans**: sub-agent trees rendered as collapsible branches, not flat timelines
+- [ ] **Trace diff**: run the same task twice, see steps/costs/outputs side by side — the fastest way to answer "what changed?"
+- [ ] **Search & filter**: by status, tool name, model, min cost, min latency, text-in-payload
+- [ ] **Budget alerts**: per-project thresholds (tokens / cost / latency / error count) — breaching runs get flagged in the list and surfaced on a dedicated Alerts view
+- [ ] **Failure patterns**: group error traces by exception type + failing step to spot repeat offenders
+- [ ] **"Explain this trace"**: one-click LLM summary of what the agent did and where it went wrong (BYOK — uses the viewer's own Anthropic key)
+
+### Phase 5 — Production & ecosystem
+
+- [ ] Live tailing: watch a running agent's steps stream into the timeline (WebSocket)
+- [ ] Public share links for individual traces (read-only, expiring)
+- [ ] OpenTelemetry export so traces flow into Grafana/Datadog alongside app telemetry
+- [ ] Rate limiting per ingest key, structured logging
+- [ ] Docs site: 5-minute integration guides (raw API, SDK, auto-instrumentation)
