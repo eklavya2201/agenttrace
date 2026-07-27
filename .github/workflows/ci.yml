@@ -16,6 +16,9 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: pip install -r backend/requirements-dev.txt
-      - name: Run tests
+      - name: Run backend tests
         working-directory: backend
+        run: python -m pytest tests -q
+      - name: Run SDK tests
+        working-directory: sdk
         run: python -m pytest tests -q
