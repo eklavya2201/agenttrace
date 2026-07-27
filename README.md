@@ -72,16 +72,47 @@ Open **http://localhost:8000**, type a question, and watch the bundled research 
 | `POST /api/run` | `{question}` → runs the traced demo agent, returns `trace_id` |
 | `GET /api/traces` | All traces with aggregates (steps, tokens, cost, latency, errors) |
 | `GET /api/traces/{id}` | Full trace with ordered steps and payloads |
+| `POST /api/keys` | Mint an ingest key (`at_...`, shown once — only its hash is stored) |
+| `POST /api/ingest` | Batched spans from any app; `Authorization: Bearer at_...` required |
 | `GET /api/health` | `{status, mock}` |
 | `POST /api/reset` | Clear all traces |
 
+## Trace *your* app — the `agenttrace` SDK
+
+The [`sdk/`](sdk/) package ships spans to this server over HTTP — buffered locally, posted asynchronously, and **fail-open** (a down collector never breaks your agent):
+
+```bash
+pip install -e sdk
+curl -X POST http://localhost:8000/api/keys        # → {"key": "at_..."}
+export AGENTTRACE_API_KEY=at_...                   # AGENTTRACE_ENDPOINT defaults to localhost:8000
+```
+
+```python
+from agenttrace import AgentTracer, traced, traced_client
+import anthropic
+
+tracer = AgentTracer("my agent run")
+client = traced_client(anthropic.Anthropic())   # every messages.create logged: model, tokens, cost
+
+@traced("tool_call")                            # tool functions become steps
+def web_search(query): ...
+
+client.messages.create(model="claude-opus-5", max_tokens=1024,
+                       messages=[{"role": "user", "content": "hi"}])
+web_search("agent observability")
+tracer.finish()                                 # trace is now replayable in the viewer
+```
+
+See [`sdk/examples/quickstart.py`](sdk/examples/quickstart.py) for a runnable 10-line script.
+
 ## Tests
 
-11 tests cover the tracer contract (ordering, error capture, truncation, timing) and the API. CI runs on every push:
+27 tests cover the tracer contract (ordering, error capture, truncation, timing), the API, the authenticated ingest path, and the SDK (buffering, fail-open, decorator, auto-instrumentation, pricing). CI runs on every push:
 
 ```bash
 pip install -r backend/requirements-dev.txt
 cd backend && python -m pytest tests -q
+cd ../sdk && python -m pytest tests -q
 ```
 
 ## Deploy (Render, free tier)
@@ -100,19 +131,16 @@ AgentTrace is evolving from a single-app demo into a hosted observability platfo
 - [x] Interactive timeline viewer (latency bars, expandable payloads, error highlighting)
 - [x] 11-test suite + GitHub Actions CI, Render deploy blueprint
 
-### Phase 2 — Trace *any* app, not just the demo (next up)
+### Phase 2 — Trace *any* app, not just the demo ✅ (shipped)
 
-The jump from "demo" to "tool people can adopt": tracing becomes a client library that ships spans to this server over HTTP.
+The jump from "demo" to "tool people can adopt": tracing is now a client library that ships spans to this server over HTTP.
 
-- [ ] **Ingest API**: `POST /api/ingest` accepting batched spans, authenticated with `at_...` ingest keys
-  - *Done when: a curl with a valid key creates a trace; an invalid key is rejected*
-- [ ] **Pip-installable SDK** (`pip install agenttrace`): same `AgentTracer` API, but spans buffer locally and POST asynchronously — **fail-open** (a down collector never breaks the user's agent)
-  - *Done when: a 10-line external script produces a full trace in the viewer*
-- [ ] **Anthropic SDK auto-instrumentation**: wrap a client once (`traced_client(anthropic.Anthropic())`) and every `messages.create` call is logged with model, tokens and cost automatically
-  - *Done when: an unmodified agent loop gets traced by changing one line*
-- [ ] `@traced("tool_call")` decorator for tool functions
+- [x] **Ingest API**: `POST /api/ingest` accepting batched spans, authenticated with `at_...` ingest keys (minted via `POST /api/keys`, stored hashed; out-of-order batches can't regress a finished trace)
+- [x] **Pip-installable SDK** (`sdk/`, zero runtime deps): same `AgentTracer` API, but spans buffer locally and POST asynchronously — **fail-open** (a down collector warns once and never breaks the user's agent)
+- [x] **Anthropic SDK auto-instrumentation**: wrap a client once (`traced_client(anthropic.Anthropic())`) and every `messages.create` call is logged with model, tokens and cost automatically
+- [x] `@traced("tool_call")` decorator for tool functions (works bare or with a step type)
 
-### Phase 3 — Accounts & projects (multi-user)
+### Phase 3 — Accounts & projects (multi-user) (next up)
 
 - [ ] Email + password auth (bcrypt + JWT) with login/signup pages in the existing design system
 - [ ] **Projects**: traces group under projects; each project mints its own ingest keys
