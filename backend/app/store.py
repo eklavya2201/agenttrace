@@ -29,6 +29,14 @@ def init() -> None:
             )
         """)
         conn.execute("""
+            CREATE TABLE IF NOT EXISTS ingest_keys (
+                id TEXT PRIMARY KEY,
+                key_hash TEXT NOT NULL UNIQUE,
+                label TEXT NOT NULL DEFAULT '',
+                created REAL NOT NULL
+            )
+        """)
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS steps (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 trace_id TEXT NOT NULL,
@@ -54,6 +62,46 @@ def create_trace(trace_id: str, name: str, meta: dict | None = None) -> None:
             "INSERT INTO traces (id, name, status, started, meta) VALUES (?, ?, 'running', ?, ?)",
             (trace_id, name, time.time(), json.dumps(meta or {})),
         )
+
+
+def upsert_trace(trace_id: str, name: str, status: str, started: float,
+                 ended: float | None, meta: dict | None = None) -> None:
+    """Create or update a trace from the ingest API (batches arrive incrementally)."""
+    with _lock, _conn() as conn:
+        conn.execute(
+            "INSERT INTO traces (id, name, status, started, ended, meta)"
+            " VALUES (?, ?, ?, ?, ?, ?)"
+            " ON CONFLICT(id) DO UPDATE SET"
+            "   name = excluded.name,"
+            # batches may arrive out of order — a terminal status never regresses to running
+            "   status = CASE WHEN traces.status IN ('completed', 'failed')"
+            "                  AND excluded.status = 'running'"
+            "             THEN traces.status ELSE excluded.status END,"
+            "   ended = COALESCE(excluded.ended, traces.ended)",
+            (trace_id, name, status, started, ended, json.dumps(meta or {})),
+        )
+
+
+def step_count(trace_id: str) -> int:
+    with _conn() as conn:
+        return conn.execute(
+            "SELECT COUNT(*) FROM steps WHERE trace_id = ?", (trace_id,)
+        ).fetchone()[0]
+
+
+def add_ingest_key(key_id: str, key_hash: str, label: str = "") -> None:
+    with _lock, _conn() as conn:
+        conn.execute(
+            "INSERT INTO ingest_keys (id, key_hash, label, created) VALUES (?, ?, ?, ?)",
+            (key_id, key_hash, label, time.time()),
+        )
+
+
+def ingest_key_valid(key_hash: str) -> bool:
+    with _conn() as conn:
+        return conn.execute(
+            "SELECT 1 FROM ingest_keys WHERE key_hash = ?", (key_hash,)
+        ).fetchone() is not None
 
 
 def finish_trace(trace_id: str, status: str) -> None:
