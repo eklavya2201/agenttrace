@@ -70,12 +70,15 @@ Open **http://localhost:8000**, type a question, and watch the bundled research 
 | Endpoint | What it does |
 |---|---|
 | `POST /api/run` | `{question}` → runs the traced demo agent, returns `trace_id` |
-| `GET /api/traces` | All traces with aggregates (steps, tokens, cost, latency, errors) |
-| `GET /api/traces/{id}` | Full trace with ordered steps and payloads |
-| `POST /api/keys` | Mint an ingest key (`at_...`, shown once — only its hash is stored) |
+| `GET /api/traces` | Public demo traces; `?project=<id>` + JWT for your own project |
+| `GET /api/traces/{id}` | Full trace with ordered steps and payloads (JWT required unless demo) |
 | `POST /api/ingest` | Batched spans from any app; `Authorization: Bearer at_...` required |
+| `POST /api/auth/signup` · `login` | `{email, password}` → `{token}` (bcrypt + 7-day JWT) |
+| `GET/POST /api/projects` | List / create projects (JWT); `PATCH` renames or sets `retention_days` |
+| `GET/POST/DELETE /api/projects/{id}/keys` | List / mint / revoke that project's ingest keys |
+| `POST /api/keys` | Mint a key into the public demo project (pre-account clients) |
 | `GET /api/health` | `{status, mock}` |
-| `POST /api/reset` | Clear all traces |
+| `POST /api/reset` | Clear the public demo traces (accounts untouched) |
 
 ## Trace *your* app — the `agenttrace` SDK
 
@@ -107,7 +110,7 @@ See [`sdk/examples/quickstart.py`](sdk/examples/quickstart.py) for a runnable 10
 
 ## Tests
 
-27 tests cover the tracer contract (ordering, error capture, truncation, timing), the API, the authenticated ingest path, and the SDK (buffering, fail-open, decorator, auto-instrumentation, pricing). CI runs on every push:
+38 tests cover the tracer contract (ordering, error capture, truncation, timing), the API, the authenticated ingest path, accounts (signup/login, project isolation, key revocation, cross-project trace hijack, retention pruning), and the SDK (buffering, fail-open, decorator, auto-instrumentation, pricing). CI runs on every push:
 
 ```bash
 pip install -r backend/requirements-dev.txt
@@ -118,6 +121,8 @@ cd ../sdk && python -m pytest tests -q
 ## Deploy (Render, free tier)
 
 `render.yaml` blueprint included: render.com → **New → Blueprint** → connect this repo → deploy. Runs in demo mode (zero API cost) until you add `ANTHROPIC_API_KEY`.
+
+Storage is SQLite by default (ephemeral on Render's free tier — fine for the demo). For durable accounts data, create a free [Neon](https://neon.tech) Postgres and set `DATABASE_URL` in the Render dashboard; Alembic migrates the schema on startup.
 
 ## Roadmap: demo → agent-debugging platform
 
@@ -140,13 +145,13 @@ The jump from "demo" to "tool people can adopt": tracing is now a client library
 - [x] **Anthropic SDK auto-instrumentation**: wrap a client once (`traced_client(anthropic.Anthropic())`) and every `messages.create` call is logged with model, tokens and cost automatically
 - [x] `@traced("tool_call")` decorator for tool functions (works bare or with a step type)
 
-### Phase 3 — Accounts & projects (multi-user) (next up)
+### Phase 3 — Accounts & projects (multi-user) ✅ (shipped)
 
-- [ ] Email + password auth (bcrypt + JWT) with login/signup pages in the existing design system
-- [ ] **Projects**: traces group under projects; each project mints its own ingest keys
-- [ ] SQLAlchemy + Alembic; SQLite locally / Postgres (Neon free tier) in production
-- [ ] Retention policy: auto-prune traces older than N days per project
-  - *Done when: two users see only their own projects; a revoked key stops ingesting*
+- [x] Email + password auth (bcrypt + JWT) with login/signup pages in the existing design system
+- [x] **Projects**: traces group under projects; each project mints its own ingest keys (label, revoke, shown-once reveal)
+- [x] SQLAlchemy + Alembic; SQLite locally / Postgres (Neon free tier) via `DATABASE_URL` — a pre-Alembic database is stamped and upgraded in place, existing traces/keys land in a public **Legacy / Demo** project so nothing breaks
+- [x] Retention policy: auto-prune traces older than N days per project (enforced on ingest and listing)
+  - *Done when: two users see only their own projects; a revoked key stops ingesting* — both are tests now
 
 ### Phase 4 — Debugging superpowers (the problem-solving layer)
 

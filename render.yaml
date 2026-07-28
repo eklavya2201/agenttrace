@@ -9,6 +9,10 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.6
+      - key: AGENTTRACE_JWT_SECRET
+        generateValue: true
+      # DATABASE_URL is optional: unset = SQLite (ephemeral on free tier).
+      # Point it at a Neon Postgres for durable accounts data.
       # ANTHROPIC_API_KEY is intentionally NOT set here.
       # Without it the demo agent runs scripted (mock) episodes — the tracing
       # pipeline is identical and API cost is zero. Add it in the Render
