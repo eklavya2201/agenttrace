@@ -142,6 +142,49 @@
     .card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0,0,0,.4); }
     button.primary { color: #0b1021; font-weight: 700; box-shadow: 0 0 18px rgba(249,115,22,.35); }
     .badge.demo { color: var(--amber); }
+
+    /* --- auth & workspace --- */
+    .modal-overlay {
+        position: fixed; inset: 0; background: rgba(5,8,18,.7); backdrop-filter: blur(4px);
+        display: none; align-items: center; justify-content: center; z-index: 50;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal { width: min(380px, 92vw); background: var(--card); border: 1px solid var(--border);
+        border-radius: var(--radius); padding: 22px; animation: riseIn .3s ease both; }
+    .modal h2 { font-size: 18px; margin-bottom: 4px; }
+    .modal .sub { color: var(--ink-3); font-size: 13px; margin-bottom: 14px; }
+    .modal input {
+        width: 100%; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 8px;
+        padding: 10px 12px; font: inherit; background: #0e1530; color: var(--ink);
+    }
+    .modal input:focus { outline: none; border-color: var(--accent); }
+    .auth-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .auth-tabs button.on { border-color: var(--accent); color: var(--accent); }
+    .form-err { color: var(--red); font: 12px "Fira Code"; min-height: 16px; margin-bottom: 8px; }
+    .modal-actions { display: flex; justify-content: space-between; align-items: center; }
+
+    .user-chip { font: 12px "Fira Code"; color: var(--ink-2); }
+    select.proj {
+        border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+        background: #0e1530; color: var(--ink); font: 12.5px "Fira Code";
+    }
+    select.proj:focus { outline: none; border-color: var(--accent); }
+    .ws-grid { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .ws-grid input {
+        border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
+        font: 13px "Fira Code"; background: #0e1530; color: var(--ink);
+    }
+    .ws-grid input:focus { outline: none; border-color: var(--accent); }
+    .key-row { display: flex; align-items: center; gap: 10px; padding: 8px 0;
+        border-bottom: 1px dashed var(--border); font: 12.5px "Fira Code"; color: var(--ink-2); }
+    .key-row:last-child { border-bottom: 0; }
+    .key-row .k-label { color: var(--ink); }
+    .key-row .k-date { color: var(--ink-3); margin-left: auto; }
+    .key-reveal {
+        background: var(--accent-soft); border: 1px solid rgba(249,115,22,.4); border-radius: 8px;
+        padding: 10px 12px; margin-top: 10px; font: 12.5px "Fira Code"; color: var(--accent);
+        display: flex; gap: 10px; align-items: center; flex-wrap: wrap; word-break: break-all;
+    }
 </style>
 </head>
 <body>
@@ -151,6 +194,9 @@
         <span class="badge demo" id="mode-badge" style="display:none;">DEMO MODE</span>
         <a href="https://github.com/eklavya2201/agenttrace">GitHub</a>
         <a href="/docs">API</a>
+        <span class="user-chip" id="user-chip" style="display:none;"></span>
+        <button class="ghost" id="login-btn">Log in</button>
+        <button class="ghost" id="logout-btn" style="display:none;">Log out</button>
     </div>
 </header>
 
@@ -172,10 +218,30 @@
         </div>
     </div>
 
+    <div class="card" id="workspace" style="display:none;">
+        <div class="card-head">
+            <h2>Workspace</h2>
+            <div class="ws-grid">
+                <select class="proj" id="project-select"></select>
+                <button class="ghost" id="new-project-btn">+ New project</button>
+            </div>
+        </div>
+        <div class="ws-grid" style="margin-bottom:8px;">
+            <label style="font:12px 'Fira Code';color:var(--ink-3);">retention</label>
+            <input id="retention-input" placeholder="days (blank = keep forever)" size="22"/>
+            <button class="ghost" id="retention-save">Save</button>
+            <span style="flex:1;"></span>
+            <input id="key-label" placeholder="key label" size="12"/>
+            <button class="ghost" id="mint-key-btn">Mint ingest key</button>
+        </div>
+        <div id="key-list"><div class="empty">No ingest keys yet — mint one to send traces here.</div></div>
+        <div class="key-reveal" id="key-reveal" style="display:none;"></div>
+    </div>
+
     <div class="layout">
         <div class="card">
             <div class="card-head">
-                <h2>Traces</h2>
+                <h2 id="traces-title">Traces</h2>
                 <button class="ghost" id="reset-btn">Clear data</button>
             </div>
             <div id="trace-list"><div class="empty">No traces yet — run the agent above.</div></div>
@@ -192,12 +258,38 @@
     </div>
 </main>
 
+<div class="modal-overlay" id="auth-modal">
+    <div class="modal">
+        <h2 id="auth-title">Welcome back</h2>
+        <div class="sub">Accounts scope traces to your own projects and ingest keys.</div>
+        <div class="auth-tabs">
+            <button class="ghost on" id="tab-login">Log in</button>
+            <button class="ghost" id="tab-signup">Sign up</button>
+        </div>
+        <input id="auth-email" type="email" placeholder="email" autocomplete="email"/>
+        <input id="auth-password" type="password" placeholder="password (8+ chars)" autocomplete="current-password"/>
+        <div class="form-err" id="auth-err"></div>
+        <div class="modal-actions">
+            <button class="ghost" id="auth-cancel">Cancel</button>
+            <button class="primary" id="auth-submit">Log in</button>
+        </div>
+    </div>
+</div>
+
 <footer>AgentTrace — see what your agent actually did. · <a href="https://github.com/eklavya2201/agenttrace">Source on GitHub</a></footer>
 
 <script>
     const $ = id => document.getElementById(id);
     const usd = v => '$' + (v < 0.01 ? v.toFixed(6) : v.toFixed(4));
     let selected = null;
+
+    // --- auth & project state ---
+    let token = localStorage.getItem('at_token');
+    let email = localStorage.getItem('at_email');
+    let project = null;   // null = public demo (legacy) traces
+
+    const authHdrs = () => token ? { 'Authorization': 'Bearer ' + token } : {};
+    const tracesUrl = () => '/api/traces' + (project ? '?project=' + project : '');
 
     fetch('/api/health').then(r => r.json()).then(h => {
         if (h.mock) $('mode-badge').style.display = '';
@@ -215,7 +307,7 @@
     }
 
     async function loadList() {
-        const traces = await fetch('/api/traces').then(r => r.json());
+        const traces = await fetch(tracesUrl(), { headers: authHdrs() }).then(r => r.json());
         const list = $('trace-list');
         list.innerHTML = '';
         if (!traces.length) {
@@ -241,7 +333,7 @@
     }
 
     async function loadDetail(id) {
-        const t = await fetch('/api/traces/' + id).then(r => r.json());
+        const t = await fetch('/api/traces/' + id, { headers: authHdrs() }).then(r => r.json());
         $('detail-title').textContent = t.name;
         const st = $('detail-status');
         st.textContent = t.status;
@@ -317,17 +409,166 @@
     });
     $('question').addEventListener('keydown', e => { if (e.key === 'Enter') btn.click(); });
 
-    $('reset-btn').addEventListener('click', async () => {
-        await fetch('/api/reset', { method: 'POST' });
+    function clearDetail() {
         selected = null;
         $('detail-title').textContent = 'Timeline';
         $('detail-status').style.display = 'none';
         $('detail-totals').innerHTML = '';
         $('timeline').innerHTML = '<div class="empty">Select a trace to replay it.</div>';
+    }
+
+    $('reset-btn').addEventListener('click', async () => {
+        await fetch('/api/reset', { method: 'POST' });
+        clearDetail();
         loadList();
     });
 
-    loadList();
+    // --- auth ---
+    let authMode = 'login';
+
+    function setAuthMode(mode) {
+        authMode = mode;
+        $('tab-login').classList.toggle('on', mode === 'login');
+        $('tab-signup').classList.toggle('on', mode === 'signup');
+        $('auth-title').textContent = mode === 'login' ? 'Welcome back' : 'Create your account';
+        $('auth-submit').textContent = mode === 'login' ? 'Log in' : 'Sign up';
+        $('auth-err').textContent = '';
+    }
+    $('tab-login').addEventListener('click', () => setAuthMode('login'));
+    $('tab-signup').addEventListener('click', () => setAuthMode('signup'));
+    $('login-btn').addEventListener('click', () => { setAuthMode('login'); $('auth-modal').classList.add('open'); $('auth-email').focus(); });
+    $('auth-cancel').addEventListener('click', () => $('auth-modal').classList.remove('open'));
+    $('auth-password').addEventListener('keydown', e => { if (e.key === 'Enter') $('auth-submit').click(); });
+
+    $('auth-submit').addEventListener('click', async () => {
+        try {
+            const r = await fetch('/api/auth/' + authMode, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: $('auth-email').value.trim(), password: $('auth-password').value }),
+            });
+            const body = await r.json();
+            if (!r.ok) throw new Error(body.detail?.[0]?.msg || body.detail || 'HTTP ' + r.status);
+            token = body.token; email = body.email;
+            localStorage.setItem('at_token', token);
+            localStorage.setItem('at_email', email);
+            $('auth-modal').classList.remove('open');
+            $('auth-password').value = '';
+            await enterWorkspace();
+        } catch (err) {
+            $('auth-err').textContent = err.message;
+        }
+    });
+
+    $('logout-btn').addEventListener('click', () => {
+        token = email = project = null;
+        localStorage.removeItem('at_token');
+        localStorage.removeItem('at_email');
+        renderSession();
+        clearDetail();
+        loadList();
+    });
+
+    function renderSession() {
+        $('user-chip').textContent = email || '';
+        $('user-chip').style.display = token ? '' : 'none';
+        $('logout-btn').style.display = token ? '' : 'none';
+        $('login-btn').style.display = token ? 'none' : '';
+        $('workspace').style.display = token ? '' : 'none';
+        $('reset-btn').style.display = project ? 'none' : '';
+        $('traces-title').textContent = project ? 'Project traces' : 'Traces';
+    }
+
+    // --- workspace: projects & ingest keys ---
+    let projects = [];
+
+    async function enterWorkspace() {
+        const r = await fetch('/api/projects', { headers: authHdrs() });
+        if (r.status === 401) { $('logout-btn').click(); return; }   // expired token
+        projects = await r.json();
+        if (!projects.find(p => p.id === project)) project = projects[0]?.id || null;
+        const sel = $('project-select');
+        sel.innerHTML = '';
+        projects.forEach(p => {
+            const o = document.createElement('option');
+            o.value = p.id; o.textContent = p.name; o.selected = p.id === project;
+            sel.appendChild(o);
+        });
+        $('retention-input').value = projects.find(p => p.id === project)?.retention_days ?? '';
+        $('key-reveal').style.display = 'none';
+        renderSession();
+        clearDetail();
+        await Promise.all([loadList(), loadKeys()]);
+    }
+
+    $('project-select').addEventListener('change', () => { project = $('project-select').value; enterWorkspace(); });
+
+    $('new-project-btn').addEventListener('click', async () => {
+        const name = prompt('Project name:');
+        if (!name?.trim()) return;
+        const r = await fetch('/api/projects', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...authHdrs() },
+            body: JSON.stringify({ name: name.trim() }),
+        });
+        project = (await r.json()).id;
+        enterWorkspace();
+    });
+
+    $('retention-save').addEventListener('click', async () => {
+        const v = $('retention-input').value.trim();
+        await fetch('/api/projects/' + project, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', ...authHdrs() },
+            body: JSON.stringify({ retention_days: v ? parseInt(v, 10) : null }),
+        });
+        enterWorkspace();
+    });
+
+    async function loadKeys() {
+        const keys = await fetch(`/api/projects/${project}/keys`, { headers: authHdrs() }).then(r => r.json());
+        const list = $('key-list');
+        list.innerHTML = '';
+        if (!keys.length) {
+            list.innerHTML = '<div class="empty">No ingest keys yet — mint one to send traces here.</div>';
+            return;
+        }
+        keys.forEach(k => {
+            const row = el(`
+              <div class="key-row">
+                <span class="k-label">${esc(k.label || k.id)}</span>
+                <span>${esc(k.id)}</span>
+                <span class="k-date">${new Date(k.created * 1000).toLocaleDateString()}</span>
+                <button class="ghost">Revoke</button>
+              </div>`);
+            row.querySelector('button').addEventListener('click', async () => {
+                await fetch(`/api/projects/${project}/keys/${k.id}`, { method: 'DELETE', headers: authHdrs() });
+                loadKeys();
+            });
+            list.appendChild(row);
+        });
+    }
+
+    $('mint-key-btn').addEventListener('click', async () => {
+        const r = await fetch(`/api/projects/${project}/keys`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...authHdrs() },
+            body: JSON.stringify({ label: $('key-label').value.trim() }),
+        });
+        const { key } = await r.json();
+        $('key-label').value = '';
+        const reveal = $('key-reveal');
+        reveal.style.display = '';
+        reveal.innerHTML = '';
+        reveal.append('Copy it now — shown only once: ', el(`<b>${esc(key)}</b>`));
+        const copy = el('<button class="ghost">Copy</button>');
+        copy.addEventListener('click', () => navigator.clipboard.writeText(key));
+        reveal.appendChild(copy);
+        loadKeys();
+    });
+
+    renderSession();
+    if (token) enterWorkspace(); else loadList();
 </script>
 </body>
 </html>
